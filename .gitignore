@@ -1,0 +1,43 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build outputs & TypeScript cache
+/.next/
+/out/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files & credentials (keep only .env.example)
+.env
+.env*
+!.env.example
+*.pem
+*.key
+
+# Cloud CLI local links (Vercel & Neon)
+.vercel
+.neon
+
+# Local database & personal health data exports
+/.local-db/
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.csv
+
+# Logs, debug artifacts & OS/editor files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.antislop-pixel/
