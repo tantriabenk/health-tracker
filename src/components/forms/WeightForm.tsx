@@ -1,0 +1,87 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import type { LogActionResult } from "@/actions/glucose-actions";
+import { createWeightLogAction } from "@/actions/weight-actions";
+import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
+import type { CheckupSource, EdemaLevel } from "@/db/schema";
+import { FormStatusBanner } from "./FormStatusBanner";
+import { QuickNoteChips } from "./QuickNoteChips";
+import { RecordedAtField } from "./RecordedAtField";
+import { SourceToggleField } from "./SourceToggleField";
+
+const EDEMA_OPTIONS: PillOption<EdemaLevel>[] = [
+  { value: "none", label: "Tidak Bengkak" },
+  { value: "mild", label: "Bengkak Ringan" },
+  { value: "moderate", label: "Bengkak Jelas" },
+];
+
+const initialState: LogActionResult = { error: null, success: false };
+
+interface WeightFormProps {
+  patientId: string;
+}
+
+export function WeightForm({ patientId }: WeightFormProps) {
+  const [state, formAction, isPending] = useActionState(createWeightLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>("home");
+  const [edemaLevel, setEdemaLevel] = useState<EdemaLevel>("none");
+  const [weightInput, setWeightInput] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.success) {
+      setWeightInput("");
+      formRef.current?.reset();
+    }
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <input type="hidden" name="patientId" value={patientId} />
+
+      <div className="space-y-2">
+        <label htmlFor="weightKg" className="block text-sm font-medium text-ink">
+          Berat Badan (kg)
+        </label>
+        <div className="relative">
+          <input
+            id="weightKg"
+            name="weightKg"
+            type="text"
+            inputMode="decimal"
+            required
+            value={weightInput}
+            onChange={(event) => setWeightInput(event.target.value.replace(/[^0-9.,]/g, ""))}
+            placeholder="54.2"
+            className="tabular-reading h-14 w-full rounded-lg border border-line bg-canvas pl-4 pr-16 text-3xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
+          />
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-muted">
+            kg
+          </span>
+        </div>
+      </div>
+
+      <PillGroup
+        name="edemaLevel"
+        label="Kondisi Bengkak (Kaki / Tangan)"
+        options={EDEMA_OPTIONS}
+        value={edemaLevel}
+        onChange={setEdemaLevel}
+      />
+
+      <SourceToggleField sourceType={sourceType} onChange={setSourceType} />
+      <RecordedAtField />
+      <QuickNoteChips placeholder="Contoh: Timbang pagi sebelum makan, kaki terasa ringan" />
+      <FormStatusBanner state={state} />
+
+      <button
+        type="submit"
+        disabled={isPending}
+        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+      >
+        {isPending ? "Menyimpan..." : "Simpan Catatan Berat Badan"}
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,120 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { createGlucoseLogAction, type LogActionResult } from "@/actions/glucose-actions";
+import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import type { CheckupSource, GlucoseContext, TargetOverrides } from "@/db/schema";
+import { evaluateGlucoseStatus } from "@/lib/clinical-status";
+import { FormStatusBanner } from "./FormStatusBanner";
+import { QuickNoteChips } from "./QuickNoteChips";
+import { RecordedAtField } from "./RecordedAtField";
+import { SourceToggleField } from "./SourceToggleField";
+
+const CONTEXT_OPTIONS: PillOption<GlucoseContext>[] = [
+  { value: "fasting", label: "Puasa (GDP)" },
+  { value: "post_meal_2h", label: "2 Jam Setelah Makan" },
+  { value: "pre_meal", label: "Sebelum Makan" },
+  { value: "random", label: "Sewaktu (GDS)" },
+  { value: "bedtime", label: "Sebelum Tidur" },
+];
+
+const initialState: LogActionResult = { error: null, success: false };
+
+interface GlucoseFormProps {
+  patientId: string;
+  targetOverrides?: TargetOverrides | null;
+}
+
+export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
+  const [state, formAction, isPending] = useActionState(createGlucoseLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>("home");
+  const [readingContext, setReadingContext] = useState<GlucoseContext>("fasting");
+  const [valueInput, setValueInput] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.success) {
+      setValueInput("");
+      formRef.current?.reset();
+    }
+  }, [state]);
+
+  const numericValue = Number(valueInput);
+  const previewStatus =
+    valueInput.trim() !== "" && !Number.isNaN(numericValue) && numericValue >= 20
+      ? evaluateGlucoseStatus(numericValue, readingContext, targetOverrides)
+      : null;
+
+  return (
+    <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <input type="hidden" name="patientId" value={patientId} />
+
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="valueMgDl" className="text-sm font-medium text-ink">
+            Hasil Gula Darah (mg/dL)
+          </label>
+          {previewStatus ? (
+            <StatusBadge level={previewStatus.level} label={previewStatus.label} />
+          ) : null}
+        </div>
+        <div className="relative">
+          <input
+            id="valueMgDl"
+            name="valueMgDl"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            required
+            value={valueInput}
+            onChange={(event) => setValueInput(event.target.value.replace(/[^0-9]/g, ""))}
+            placeholder="115"
+            className="tabular-reading h-14 w-full rounded-lg border border-line bg-canvas pl-4 pr-20 text-3xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
+          />
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-muted">
+            mg/dL
+          </span>
+        </div>
+      </div>
+
+      <PillGroup
+        name="readingContext"
+        label="Waktu / Kondisi Cek"
+        options={CONTEXT_OPTIONS}
+        value={readingContext}
+        onChange={setReadingContext}
+      />
+
+      <SourceToggleField sourceType={sourceType} onChange={setSourceType} />
+
+      {sourceType === "clinic" ? (
+        <div className="space-y-1.5">
+          <label htmlFor="hba1c" className="block text-sm font-medium text-ink">
+            HbA1c (%) <span className="text-ink-muted">(opsional, dari lab RS)</span>
+          </label>
+          <input
+            id="hba1c"
+            name="hba1c"
+            type="text"
+            inputMode="decimal"
+            placeholder="Contoh: 6.8"
+            className="tabular-reading h-11 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-accent"
+          />
+        </div>
+      ) : null}
+
+      <RecordedAtField />
+      <QuickNoteChips />
+      <FormStatusBanner state={state} />
+
+      <button
+        type="submit"
+        disabled={isPending}
+        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+      >
+        {isPending ? "Menyimpan..." : "Simpan Catatan Gula Darah"}
+      </button>
+    </form>
+  );
+}
