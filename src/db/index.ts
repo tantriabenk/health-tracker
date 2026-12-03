@@ -33,7 +33,7 @@ function createDatabaseClient(): AppDatabase {
     return drizzleNodePg(pool, { schema });
   }
 
-  // Persist local PGlite storage outside src/ and guard singleton across Next.js HMR.
+  // Persist local PGlite storage outside src/ and guard singleton across HMR.
   const dataDir = path.join(process.cwd(), ".local-db");
   const client = globalForDb.__healthTrackerPglite ?? new PGlite(dataDir);
   globalForDb.__healthTrackerPglite = client;
@@ -41,9 +41,18 @@ function createDatabaseClient(): AppDatabase {
   return drizzlePglite(client, { schema }) as unknown as AppDatabase;
 }
 
-export const db: AppDatabase =
-  globalForDb.__healthTrackerDb ?? createDatabaseClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.__healthTrackerDb = db;
+function getDb(): AppDatabase {
+  if (!globalForDb.__healthTrackerDb) {
+    globalForDb.__healthTrackerDb = createDatabaseClient();
+  }
+  return globalForDb.__healthTrackerDb;
 }
+
+// Lazily initialize on first query so Next.js build workers never open PGlite locks.
+export const db: AppDatabase = new Proxy({} as AppDatabase, {
+  get(_target, prop, receiver) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, receiver);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
