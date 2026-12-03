@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createGlucoseLogAction, type LogActionResult } from "@/actions/glucose-actions";
+import { saveGlucoseLogAction, type LogActionResult } from "@/actions/glucose-actions";
 import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { CheckupSource, GlucoseContext, TargetOverrides } from "@/db/schema";
+import type { BloodGlucoseLog, CheckupSource, GlucoseContext, TargetOverrides } from "@/db/schema";
 import { evaluateGlucoseStatus } from "@/lib/clinical-status";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
@@ -24,13 +24,16 @@ const initialState: LogActionResult = { error: null, success: false };
 interface GlucoseFormProps {
   patientId: string;
   targetOverrides?: TargetOverrides | null;
+  initialLog?: BloodGlucoseLog;
 }
 
-export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
-  const [state, formAction, isPending] = useActionState(createGlucoseLogAction, initialState);
-  const [sourceType, setSourceType] = useState<CheckupSource>("home");
-  const [readingContext, setReadingContext] = useState<GlucoseContext>("fasting");
-  const [valueInput, setValueInput] = useState("");
+export function GlucoseForm({ patientId, targetOverrides, initialLog }: GlucoseFormProps) {
+  const [state, formAction, isPending] = useActionState(saveGlucoseLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "home");
+  const [readingContext, setReadingContext] = useState<GlucoseContext>(
+    initialLog?.readingContext ?? "fasting"
+  );
+  const [valueInput, setValueInput] = useState(initialLog ? String(initialLog.valueMgDl) : "");
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
   return (
     <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
+      {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +90,11 @@ export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
         onChange={setReadingContext}
       />
 
-      <SourceToggleField sourceType={sourceType} onChange={setSourceType} />
+      <SourceToggleField
+        sourceType={sourceType}
+        onChange={setSourceType}
+        defaultFacilityName={initialLog?.facilityName}
+      />
 
       {sourceType === "clinic" ? (
         <div className="space-y-1.5">
@@ -98,14 +106,15 @@ export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
             name="hba1c"
             type="text"
             inputMode="decimal"
+            defaultValue={initialLog?.hba1c ?? ""}
             placeholder="Contoh: 6.8"
             className="tabular-reading h-11 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-accent"
           />
         </div>
       ) : null}
 
-      <RecordedAtField />
-      <QuickNoteChips />
+      <RecordedAtField defaultValue={initialLog?.recordedAt} />
+      <QuickNoteChips defaultValue={initialLog?.notes} />
       <FormStatusBanner state={state} />
 
       <button
@@ -113,7 +122,7 @@ export function GlucoseForm({ patientId, targetOverrides }: GlucoseFormProps) {
         disabled={isPending}
         className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
-        {isPending ? "Menyimpan..." : "Simpan Catatan Gula Darah"}
+        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Catatan Gula Darah"}
       </button>
     </form>
   );

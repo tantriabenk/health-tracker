@@ -19,6 +19,11 @@ const dmMono = DM_Mono({
 export const metadata: Metadata = {
   title: "Catatan Kesehatan Keluarga",
   description: "Pencatatan gula darah, tensi, berat badan, dan hasil lab ginjal untuk keluarga.",
+  appleWebApp: {
+    capable: true,
+    title: "Catatan Sehat",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {

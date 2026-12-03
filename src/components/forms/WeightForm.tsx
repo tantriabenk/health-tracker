@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { LogActionResult } from "@/actions/glucose-actions";
-import { createWeightLogAction } from "@/actions/weight-actions";
+import { saveWeightLogAction } from "@/actions/weight-actions";
 import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
-import type { CheckupSource, EdemaLevel } from "@/db/schema";
+import type { CheckupSource, EdemaLevel, WeightLog } from "@/db/schema";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
 import { RecordedAtField } from "./RecordedAtField";
@@ -20,13 +20,16 @@ const initialState: LogActionResult = { error: null, success: false };
 
 interface WeightFormProps {
   patientId: string;
+  initialLog?: WeightLog;
 }
 
-export function WeightForm({ patientId }: WeightFormProps) {
-  const [state, formAction, isPending] = useActionState(createWeightLogAction, initialState);
-  const [sourceType, setSourceType] = useState<CheckupSource>("home");
-  const [edemaLevel, setEdemaLevel] = useState<EdemaLevel>("none");
-  const [weightInput, setWeightInput] = useState("");
+export function WeightForm({ patientId, initialLog }: WeightFormProps) {
+  const [state, formAction, isPending] = useActionState(saveWeightLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "home");
+  const [edemaLevel, setEdemaLevel] = useState<EdemaLevel>(initialLog?.edemaLevel ?? "none");
+  const [weightInput, setWeightInput] = useState(
+    initialLog ? Number(initialLog.weightKg).toFixed(1) : ""
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -39,6 +42,7 @@ export function WeightForm({ patientId }: WeightFormProps) {
   return (
     <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
+      {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
       <div className="space-y-2">
         <label htmlFor="weightKg" className="block text-sm font-medium text-ink">
@@ -70,9 +74,16 @@ export function WeightForm({ patientId }: WeightFormProps) {
         onChange={setEdemaLevel}
       />
 
-      <SourceToggleField sourceType={sourceType} onChange={setSourceType} />
-      <RecordedAtField />
-      <QuickNoteChips placeholder="Contoh: Timbang pagi sebelum makan, kaki terasa ringan" />
+      <SourceToggleField
+        sourceType={sourceType}
+        onChange={setSourceType}
+        defaultFacilityName={initialLog?.facilityName}
+      />
+      <RecordedAtField defaultValue={initialLog?.recordedAt} />
+      <QuickNoteChips
+        defaultValue={initialLog?.notes}
+        placeholder="Contoh: Timbang pagi sebelum makan, kaki terasa ringan"
+      />
       <FormStatusBanner state={state} />
 
       <button
@@ -80,7 +91,7 @@ export function WeightForm({ patientId }: WeightFormProps) {
         disabled={isPending}
         className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
-        {isPending ? "Menyimpan..." : "Simpan Catatan Berat Badan"}
+        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Catatan Berat Badan"}
       </button>
     </form>
   );

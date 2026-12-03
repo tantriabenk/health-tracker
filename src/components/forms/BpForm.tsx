@@ -1,37 +1,49 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createBpLogAction } from "@/actions/bp-actions";
+import { saveBpLogAction } from "@/actions/bp-actions";
 import type { LogActionResult } from "@/actions/glucose-actions";
 import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { CheckupSource, TargetOverrides } from "@/db/schema";
+import type { BloodPressureLog, CheckupSource, TargetOverrides } from "@/db/schema";
 import { evaluateBpStatus } from "@/lib/clinical-status";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
 import { RecordedAtField } from "./RecordedAtField";
 import { SourceToggleField } from "./SourceToggleField";
 
-const ARM_OPTIONS: PillOption<"" | "left" | "right">[] = [
+type ArmChoice = "" | "left" | "right";
+
+const ARM_OPTIONS: PillOption<ArmChoice>[] = [
   { value: "left", label: "Lengan Kiri" },
   { value: "right", label: "Lengan Kanan" },
   { value: "", label: "Tidak Dicatat" },
 ];
 
+const NUMBER_INPUT_CLASS =
+  "tabular-reading h-14 w-full rounded-lg border border-line bg-canvas px-3.5 text-2xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent";
+
 const initialState: LogActionResult = { error: null, success: false };
+
+function digitsOnly(value: string): string {
+  return value.replace(/[^0-9]/g, "").slice(0, 3);
+}
 
 interface BpFormProps {
   patientId: string;
   targetOverrides?: TargetOverrides | null;
+  initialLog?: BloodPressureLog;
 }
 
-export function BpForm({ patientId, targetOverrides }: BpFormProps) {
-  const [state, formAction, isPending] = useActionState(createBpLogAction, initialState);
-  const [sourceType, setSourceType] = useState<CheckupSource>("home");
-  const [armSide, setArmSide] = useState<"" | "left" | "right">("left");
-  const [systolic, setSystolic] = useState("");
-  const [diastolic, setDiastolic] = useState("");
-  const [pulse, setPulse] = useState("");
+export function BpForm({ patientId, targetOverrides, initialLog }: BpFormProps) {
+  const [state, formAction, isPending] = useActionState(saveBpLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "home");
+  const [armSide, setArmSide] = useState<ArmChoice>(
+    initialLog ? (initialLog.armSide ?? "") : "left"
+  );
+  const [systolic, setSystolic] = useState(initialLog ? String(initialLog.systolic) : "");
+  const [diastolic, setDiastolic] = useState(initialLog ? String(initialLog.diastolic) : "");
+  const [pulse, setPulse] = useState(initialLog?.pulse ? String(initialLog.pulse) : "");
 
   const formRef = useRef<HTMLFormElement>(null);
   const diastolicRef = useRef<HTMLInputElement>(null);
@@ -56,6 +68,7 @@ export function BpForm({ patientId, targetOverrides }: BpFormProps) {
   return (
     <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
+      {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -78,14 +91,12 @@ export function BpForm({ patientId, targetOverrides }: BpFormProps) {
               required
               value={systolic}
               onChange={(event) => {
-                const clean = event.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+                const clean = digitsOnly(event.target.value);
                 setSystolic(clean);
-                if (clean.length === 3) {
-                  diastolicRef.current?.focus();
-                }
+                if (clean.length === 3) diastolicRef.current?.focus();
               }}
               placeholder="128"
-              className="tabular-reading h-14 w-full rounded-lg border border-line bg-canvas px-3.5 text-2xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
+              className={NUMBER_INPUT_CLASS}
             />
           </div>
 
@@ -102,14 +113,12 @@ export function BpForm({ patientId, targetOverrides }: BpFormProps) {
               required
               value={diastolic}
               onChange={(event) => {
-                const clean = event.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+                const clean = digitsOnly(event.target.value);
                 setDiastolic(clean);
-                if (clean.length === 3) {
-                  pulseRef.current?.focus();
-                }
+                if (clean.length === 3) pulseRef.current?.focus();
               }}
               placeholder="78"
-              className="tabular-reading h-14 w-full rounded-lg border border-line bg-canvas px-3.5 text-2xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
+              className={NUMBER_INPUT_CLASS}
             />
           </div>
 
@@ -124,25 +133,23 @@ export function BpForm({ patientId, targetOverrides }: BpFormProps) {
               type="text"
               inputMode="numeric"
               value={pulse}
-              onChange={(event) => setPulse(event.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+              onChange={(event) => setPulse(digitsOnly(event.target.value))}
               placeholder="74"
-              className="tabular-reading h-14 w-full rounded-lg border border-line bg-canvas px-3.5 text-2xl font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
+              className={NUMBER_INPUT_CLASS}
             />
           </div>
         </div>
       </div>
 
-      <PillGroup
-        name="armSide"
-        label="Posisi Lengan"
-        options={ARM_OPTIONS}
-        value={armSide}
-        onChange={setArmSide}
-      />
+      <PillGroup name="armSide" label="Posisi Lengan" options={ARM_OPTIONS} value={armSide} onChange={setArmSide} />
 
-      <SourceToggleField sourceType={sourceType} onChange={setSourceType} />
-      <RecordedAtField />
-      <QuickNoteChips />
+      <SourceToggleField
+        sourceType={sourceType}
+        onChange={setSourceType}
+        defaultFacilityName={initialLog?.facilityName}
+      />
+      <RecordedAtField defaultValue={initialLog?.recordedAt} />
+      <QuickNoteChips defaultValue={initialLog?.notes} />
       <FormStatusBanner state={state} />
 
       <button
@@ -150,7 +157,7 @@ export function BpForm({ patientId, targetOverrides }: BpFormProps) {
         disabled={isPending}
         className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
-        {isPending ? "Menyimpan..." : "Simpan Catatan Tensi"}
+        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Catatan Tensi"}
       </button>
     </form>
   );

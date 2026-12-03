@@ -12,12 +12,14 @@ const PRESET_CHIPS = [
 
 interface QuickNoteChipsProps {
   placeholder?: string;
+  defaultValue?: string | null;
 }
 
 export function QuickNoteChips({
   placeholder = "Tambahkan keluhan, obat, atau catatan dokter (opsional)",
+  defaultValue,
 }: QuickNoteChipsProps) {
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(defaultValue ?? "");
 
   function appendChip(chip: string) {
     setNotes((prev) => {

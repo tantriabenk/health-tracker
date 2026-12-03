@@ -1,22 +1,26 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { kidneyLabLogs } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { kidneyLabLogSchema } from "@/lib/validations/kidney-lab-schema";
+import { readLogId } from "@/lib/validations/shared";
 import type { LogActionResult } from "./glucose-actions";
 
 function formatNullable(value: number | null, decimals: number): string | null {
   return value === null ? null : value.toFixed(decimals);
 }
 
-export async function createKidneyLabLogAction(
+export async function saveKidneyLabLogAction(
   _previousState: LogActionResult,
   formData: FormData
 ): Promise<LogActionResult> {
   await requireAuth();
 
+  const logId = readLogId(formData);
   const parsed = kidneyLabLogSchema.safeParse({
     patientId: formData.get("patientId"),
     recordedAt: formData.get("recordedAt"),
@@ -42,11 +46,11 @@ export async function createKidneyLabLogAction(
   }
 
   const data = parsed.data;
-  await db.insert(kidneyLabLogs).values({
+  const values = {
     patientId: data.patientId,
     recordedAt: new Date(data.recordedAt),
     sourceType: data.sourceType,
-    facilityName: data.sourceType === "clinic" ? (data.facilityName || null) : null,
+    facilityName: data.sourceType === "clinic" ? data.facilityName || null : null,
     creatinine: formatNullable(data.creatinine, 2),
     urea: formatNullable(data.urea, 2),
     egfr: formatNullable(data.egfr, 1),
@@ -57,8 +61,18 @@ export async function createKidneyLabLogAction(
     hemoglobin: formatNullable(data.hemoglobin, 1),
     urineProtein: data.urineProtein,
     notes: data.notes || null,
-  });
+  };
 
+  if (logId) {
+    await db
+      .update(kidneyLabLogs)
+      .set(values)
+      .where(and(eq(kidneyLabLogs.id, logId), eq(kidneyLabLogs.patientId, data.patientId)));
+    revalidatePath("/", "layout");
+    redirect("/history?updated=1");
+  }
+
+  await db.insert(kidneyLabLogs).values(values);
   revalidatePath("/", "layout");
   return {
     error: null,

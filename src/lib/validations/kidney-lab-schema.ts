@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordedAtField } from "./shared";
 
 const optionalLabValue = (min: number, max: number, label: string) =>
   z
@@ -13,7 +14,7 @@ const optionalLabValue = (min: number, max: number, label: string) =>
 export const kidneyLabLogSchema = z
   .object({
     patientId: z.string().uuid("Profil keluarga tidak valid."),
-    recordedAt: z.string().min(1, "Tanggal pemeriksaan wajib diisi."),
+    recordedAt: recordedAtField,
     sourceType: z.enum(["home", "clinic"]).default("clinic"),
     facilityName: z.string().trim().max(120).optional(),
     creatinine: optionalLabValue(0.1, 30, "Kreatinin"),

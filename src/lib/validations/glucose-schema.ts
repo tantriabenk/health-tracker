@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordedAtField } from "./shared";
 
 const optionalDecimal = (min: number, max: number, label: string) =>
   z
@@ -12,7 +13,7 @@ const optionalDecimal = (min: number, max: number, label: string) =>
 
 export const glucoseLogSchema = z.object({
   patientId: z.string().uuid("Profil keluarga tidak valid."),
-  recordedAt: z.string().min(1, "Waktu pemeriksaan wajib diisi."),
+  recordedAt: recordedAtField,
   sourceType: z.enum(["home", "clinic"]),
   facilityName: z.string().trim().max(120).optional(),
   valueMgDl: z.coerce

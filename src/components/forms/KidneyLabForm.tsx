@@ -2,15 +2,17 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { LogActionResult } from "@/actions/glucose-actions";
-import { createKidneyLabLogAction } from "@/actions/kidney-lab-actions";
-import type { CheckupSource } from "@/db/schema";
+import { saveKidneyLabLogAction } from "@/actions/kidney-lab-actions";
+import type { CheckupSource, KidneyLabLog } from "@/db/schema";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
 import { RecordedAtField } from "./RecordedAtField";
 import { SecondaryLabFields } from "./SecondaryLabFields";
 import { SourceToggleField } from "./SourceToggleField";
 
-const PRIMARY_LAB_FIELDS = [
+type PrimaryLabKey = "creatinine" | "urea" | "egfr" | "potassium" | "hemoglobin" | "uricAcid";
+
+const PRIMARY_LAB_FIELDS: { id: PrimaryLabKey; label: string; placeholder: string }[] = [
   { id: "creatinine", label: "Kreatinin (mg/dL)", placeholder: "1.90" },
   { id: "urea", label: "Ureum (mg/dL)", placeholder: "56" },
   { id: "egfr", label: "eGFR (mL/min)", placeholder: "31" },
@@ -23,11 +25,12 @@ const initialState: LogActionResult = { error: null, success: false };
 
 interface KidneyLabFormProps {
   patientId: string;
+  initialLog?: KidneyLabLog;
 }
 
-export function KidneyLabForm({ patientId }: KidneyLabFormProps) {
-  const [state, formAction, isPending] = useActionState(createKidneyLabLogAction, initialState);
-  const [sourceType, setSourceType] = useState<CheckupSource>("clinic");
+export function KidneyLabForm({ patientId, initialLog }: KidneyLabFormProps) {
+  const [state, formAction, isPending] = useActionState(saveKidneyLabLogAction, initialState);
+  const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "clinic");
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -39,6 +42,7 @@ export function KidneyLabForm({ patientId }: KidneyLabFormProps) {
   return (
     <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
+      {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
       <div className="space-y-1">
         <h3 className="text-base font-semibold text-ink">Hasil Lab Ginjal, Elektrolit & Hb</h3>
@@ -58,6 +62,7 @@ export function KidneyLabForm({ patientId }: KidneyLabFormProps) {
               name={field.id}
               type="text"
               inputMode="decimal"
+              defaultValue={initialLog?.[field.id] ?? ""}
               placeholder={field.placeholder}
               className="tabular-reading h-12 w-full rounded-lg border border-line bg-canvas px-3.5 text-lg font-medium text-ink placeholder:text-ink-muted/50 focus:border-accent"
             />
@@ -65,14 +70,22 @@ export function KidneyLabForm({ patientId }: KidneyLabFormProps) {
         ))}
       </div>
 
-      <SecondaryLabFields />
+      <SecondaryLabFields
+        defaultSodium={initialLog?.sodium}
+        defaultChloride={initialLog?.chloride}
+        defaultUrineProtein={initialLog?.urineProtein}
+      />
       <SourceToggleField
         sourceType={sourceType}
         onChange={setSourceType}
         facilityPlaceholder="Contoh: Lab Prodia / Lab RSUD"
+        defaultFacilityName={initialLog?.facilityName}
       />
-      <RecordedAtField />
-      <QuickNoteChips placeholder="Contoh: Pesan dokter kurangi buah tinggi kalium, lanjutkan obat rutin" />
+      <RecordedAtField defaultValue={initialLog?.recordedAt} />
+      <QuickNoteChips
+        defaultValue={initialLog?.notes}
+        placeholder="Contoh: Pesan dokter kurangi buah tinggi kalium, lanjutkan obat rutin"
+      />
       <FormStatusBanner state={state} />
 
       <button
@@ -80,7 +93,7 @@ export function KidneyLabForm({ patientId }: KidneyLabFormProps) {
         disabled={isPending}
         className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
-        {isPending ? "Menyimpan..." : "Simpan Hasil Lab"}
+        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Hasil Lab"}
       </button>
     </form>
   );

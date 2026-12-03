@@ -6,12 +6,14 @@ interface SourceToggleFieldProps {
   sourceType: CheckupSource;
   onChange: (value: CheckupSource) => void;
   facilityPlaceholder?: string;
+  defaultFacilityName?: string | null;
 }
 
 export function SourceToggleField({
   sourceType,
   onChange,
   facilityPlaceholder = "Contoh: RS Siloam / dr. Budi (opsional)",
+  defaultFacilityName,
 }: SourceToggleFieldProps) {
   return (
     <div className="space-y-3">
@@ -58,6 +60,7 @@ export function SourceToggleField({
             name="facilityName"
             type="text"
             maxLength={120}
+            defaultValue={defaultFacilityName ?? ""}
             placeholder={facilityPlaceholder}
             className="h-11 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-accent"
           />

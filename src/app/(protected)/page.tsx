@@ -1,6 +1,8 @@
 import { QuickLogGrid } from "@/components/dashboard/QuickLogGrid";
+import { TodayActivityList } from "@/components/dashboard/TodayActivityList";
 import { VitalsOverviewGrid } from "@/components/dashboard/VitalsOverviewGrid";
 import { getLatestVitalsSnapshot } from "@/db/queries/dashboard-queries";
+import { getHistoryEntries } from "@/db/queries/history-queries";
 import { resolveActivePatient } from "@/lib/active-patient";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +21,10 @@ export default async function DashboardHomePage() {
     );
   }
 
-  const snapshot = await getLatestVitalsSnapshot(activePatient.id);
+  const [snapshot, recentEntries] = await Promise.all([
+    getLatestVitalsSnapshot(activePatient.id),
+    getHistoryEntries(activePatient.id, "all", "all"),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -43,6 +48,11 @@ export default async function DashboardHomePage() {
         previousKidneyLab={snapshot.previousKidneyLab}
         latestWeight={snapshot.latestWeight}
         previousWeight={snapshot.previousWeight}
+      />
+
+      <TodayActivityList
+        recentEntries={recentEntries.slice(0, 6)}
+        targetOverrides={activePatient.targetOverrides}
       />
     </div>
   );

@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session-token";
 
-const PUBLIC_PATHS = new Set(["/login", "/manifest.webmanifest"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/manifest.webmanifest",
+  "/icon",
+  "/apple-icon",
+]);
 
 function isStaticAsset(pathname: string): boolean {
   return (
