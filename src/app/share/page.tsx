@@ -221,7 +221,7 @@ export default async function SharePage({ searchParams }: SharePageProps) {
             </div>
           </div>
 
-          <ThemeToggle />
+          <ThemeToggle compact />
         </div>
       </header>
 
