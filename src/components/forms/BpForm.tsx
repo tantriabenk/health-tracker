@@ -49,13 +49,19 @@ export function BpForm({ patientId, targetOverrides, initialLog }: BpFormProps) 
   const diastolicRef = useRef<HTMLInputElement>(null);
   const pulseRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  // Clear controlled inputs during render when a new successful result arrives.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
     if (state.success) {
       setSystolic("");
       setDiastolic("");
       setPulse("");
-      formRef.current?.reset();
     }
+  }
+
+  useEffect(() => {
+    if (state.success) formRef.current?.reset();
   }, [state]);
 
   const sysNum = Number(systolic);

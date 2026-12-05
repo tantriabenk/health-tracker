@@ -41,6 +41,8 @@ export const patients = pgTable("patients", {
     .default(["glucose", "bp", "weight", "kidney"]),
   targetOverrides: jsonb("target_overrides").$type<TargetOverrides | null>(),
   isDefault: boolean("is_default").notNull().default(false),
+  shareEnabled: boolean("share_enabled").notNull().default(false),
+  shareToken: text("share_token"),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (PUBLIC_PATHS.has(pathname)) {
+  if (PUBLIC_PATHS.has(pathname) || pathname === "/share" || pathname.startsWith("/share/")) {
     return NextResponse.next();
   }
 

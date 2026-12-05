@@ -32,11 +32,15 @@ export function WeightForm({ patientId, initialLog }: WeightFormProps) {
   );
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Clear the controlled input during render when a new successful result arrives.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.success) setWeightInput("");
+  }
+
   useEffect(() => {
-    if (state.success) {
-      setWeightInput("");
-      formRef.current?.reset();
-    }
+    if (state.success) formRef.current?.reset();
   }, [state]);
 
   return (

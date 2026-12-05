@@ -10,17 +10,31 @@ const OPTIONS: { value: ReportPeriod; label: string }[] = [
 
 interface PeriodSelectorProps {
   period: ReportPeriod;
+  basePath?: string;
+  extraParams?: Record<string, string | undefined>;
 }
 
-export function PeriodSelector({ period }: PeriodSelectorProps) {
+export function PeriodSelector({
+  period,
+  basePath = "/reports",
+  extraParams,
+}: PeriodSelectorProps) {
   return (
     <nav aria-label="Pilih periode laporan" className="flex flex-wrap gap-2">
       {OPTIONS.map((option) => {
         const active = option.value === period;
+        const query = new URLSearchParams();
+        if (extraParams) {
+          for (const [k, v] of Object.entries(extraParams)) {
+            if (v) query.set(k, v);
+          }
+        }
+        query.set("period", option.value);
+
         return (
           <Link
             key={option.value}
-            href={`/reports?period=${option.value}`}
+            href={`${basePath}?${query.toString()}`}
             aria-current={active ? "page" : undefined}
             className={`inline-flex min-h-10 items-center rounded-full border px-4 text-xs font-semibold transition-colors ${
               active

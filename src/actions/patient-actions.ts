@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -143,4 +144,51 @@ export async function archivePatientAction(patientId: string): Promise<void> {
   }
 
   revalidatePath("/", "layout");
+}
+
+function generateShareToken(): string {
+  return randomBytes(24).toString("base64url");
+}
+
+export async function togglePatientShareAction(
+  patientId: string,
+  enabled: boolean
+): Promise<void> {
+  await requireAuth();
+  const target = await getPatientById(patientId);
+  if (!target) return;
+
+  const shareToken = target.shareToken ?? (enabled ? generateShareToken() : null);
+
+  await db
+    .update(patients)
+    .set({
+      shareEnabled: enabled,
+      shareToken,
+      updatedAt: new Date(),
+    })
+    .where(eq(patients.id, target.id));
+
+  revalidatePath("/settings");
+  revalidatePath("/share");
+}
+
+export async function regeneratePatientShareTokenAction(
+  patientId: string
+): Promise<void> {
+  await requireAuth();
+  const target = await getPatientById(patientId);
+  if (!target) return;
+
+  await db
+    .update(patients)
+    .set({
+      shareEnabled: true,
+      shareToken: generateShareToken(),
+      updatedAt: new Date(),
+    })
+    .where(eq(patients.id, target.id));
+
+  revalidatePath("/settings");
+  revalidatePath("/share");
 }

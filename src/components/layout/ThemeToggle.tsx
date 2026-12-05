@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 const THEME_STORAGE_KEY = "ht_theme";
 
@@ -8,23 +8,47 @@ interface ThemeToggleProps {
   compact?: boolean;
 }
 
+const listeners = new Set<() => void>();
+
+function subscribeTheme(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function readIsDark(): boolean {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark";
+  } catch {
+    return false;
+  }
+}
+
+function writeTheme(nextDark: boolean) {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+  } catch {
+    // Storage unavailable: the theme still applies for this session through the DOM class.
+    document.documentElement.classList.toggle("dark", nextDark);
+  }
+  listeners.forEach((listener) => listener());
+}
+
+const subscribeNoop = () => () => {};
+
 export function ThemeToggle({ compact = false }: ThemeToggleProps) {
-  const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const isDark = useSyncExternalStore(subscribeTheme, readIsDark, () => false);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const darkEnabled = saved === "dark";
-    document.documentElement.classList.toggle("dark", darkEnabled);
-    setIsDark(darkEnabled);
-    setMounted(true);
-  }, []);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, [isDark]);
 
   function handleToggle() {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    document.documentElement.classList.toggle("dark", nextDark);
-    window.localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+    writeTheme(!isDark);
   }
 
   const label = isDark ? "Ganti ke mode terang" : "Ganti ke mode gelap";

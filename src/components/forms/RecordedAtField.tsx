@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toLocalDateTimeInputValue } from "@/lib/formatters";
 
 interface RecordedAtFieldProps {
@@ -9,29 +9,29 @@ interface RecordedAtFieldProps {
 
 const NOW_REFRESH_MS = 30_000;
 
+const subscribeNoop = () => () => {};
+
 export function RecordedAtField({ defaultValue }: RecordedAtFieldProps) {
   const [customizing, setCustomizing] = useState(Boolean(defaultValue));
-  const [localValue, setLocalValue] = useState("");
-
-  // Computed after mount so SSR and the browser never disagree on "now" or timezone.
-  useEffect(() => {
-    setLocalValue(
-      toLocalDateTimeInputValue(defaultValue ? new Date(defaultValue) : new Date())
-    );
-  }, [defaultValue]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [customValue, setCustomValue] = useState<string | null>(null);
+  // False on the server and during hydration so SSR and the browser never disagree on "now" or timezone.
+  const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   useEffect(() => {
     if (customizing) return;
-    const timer = window.setInterval(() => {
-      setLocalValue(toLocalDateTimeInputValue(new Date()));
-    }, NOW_REFRESH_MS);
+    const timer = window.setInterval(() => setNowMs(Date.now()), NOW_REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [customizing]);
 
+  const nowValue = toLocalDateTimeInputValue(new Date(nowMs));
+  const initialValue = defaultValue ? toLocalDateTimeInputValue(new Date(defaultValue)) : nowValue;
+  const localValue = !hydrated ? "" : customizing ? (customValue ?? initialValue) : nowValue;
+
   function handleToggle() {
-    if (customizing) {
-      setLocalValue(toLocalDateTimeInputValue(new Date()));
-    }
+    const freshNow = Date.now();
+    setNowMs(freshNow);
+    setCustomValue(customizing ? null : toLocalDateTimeInputValue(new Date(freshNow)));
     setCustomizing((prev) => !prev);
   }
 
@@ -63,7 +63,7 @@ export function RecordedAtField({ defaultValue }: RecordedAtFieldProps) {
           type="datetime-local"
           required
           value={localValue}
-          onChange={(event) => setLocalValue(event.target.value)}
+          onChange={(event) => setCustomValue(event.target.value)}
           className="h-11 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink focus:border-accent"
         />
       ) : (

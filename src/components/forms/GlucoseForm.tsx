@@ -36,11 +36,15 @@ export function GlucoseForm({ patientId, targetOverrides, initialLog }: GlucoseF
   const [valueInput, setValueInput] = useState(initialLog ? String(initialLog.valueMgDl) : "");
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Clear the controlled input during render when a new successful result arrives.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state.success) setValueInput("");
+  }
+
   useEffect(() => {
-    if (state.success) {
-      setValueInput("");
-      formRef.current?.reset();
-    }
+    if (state.success) formRef.current?.reset();
   }, [state]);
 
   const numericValue = Number(valueInput);

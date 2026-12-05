@@ -16,16 +16,46 @@ export function evaluateGlucoseStatus(
     return { level: "critical", label: "Hipoglikemia (Rendah)" };
   }
 
-  const isFastingType = context === "fasting" || context === "pre_meal";
-  const targetMax = isFastingType
-    ? (overrides?.fastingGlucoseMax ?? 130)
-    : (overrides?.postMealGlucoseMax ?? 180);
-  const criticalMin = isFastingType ? 181 : 251;
+  if (context === "fasting" || context === "pre_meal") {
+    const targetMax = overrides?.fastingGlucoseMax ?? 130;
+    if (valueMgDl <= targetMax) {
+      return { level: "normal", label: "Terkendali" };
+    }
+    if (valueMgDl <= 180) {
+      return { level: "warning", label: "Waspada" };
+    }
+    return { level: "critical", label: "Tinggi" };
+  }
 
+  if (context === "bedtime") {
+    if (valueMgDl < 90) {
+      return { level: "warning", label: "Agak Rendah" };
+    }
+    if (valueMgDl <= 150) {
+      return { level: "normal", label: "Terkendali" };
+    }
+    if (valueMgDl <= 200) {
+      return { level: "warning", label: "Waspada" };
+    }
+    return { level: "critical", label: "Tinggi" };
+  }
+
+  if (context === "random") {
+    if (valueMgDl < 200) {
+      return { level: "normal", label: "Terkendali" };
+    }
+    if (valueMgDl <= 250) {
+      return { level: "warning", label: "Waspada" };
+    }
+    return { level: "critical", label: "Tinggi" };
+  }
+
+  // post_meal_2h
+  const targetMax = overrides?.postMealGlucoseMax ?? 180;
   if (valueMgDl <= targetMax) {
     return { level: "normal", label: "Terkendali" };
   }
-  if (valueMgDl < criticalMin) {
+  if (valueMgDl <= 250) {
     return { level: "warning", label: "Waspada" };
   }
   return { level: "critical", label: "Tinggi" };
