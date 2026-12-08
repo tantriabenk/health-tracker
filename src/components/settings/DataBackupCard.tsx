@@ -1,5 +1,6 @@
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { ExportCsvLink } from "./ExportCsvLink";
 
 interface DataBackupCardProps {
   activePatientName: string | null;
@@ -18,19 +19,17 @@ export function DataBackupCard({ activePatientName }: DataBackupCardProps) {
 
         <div className="flex flex-wrap gap-2 pt-1">
           {activePatientName ? (
-            <a
+            <ExportCsvLink
               href="/api/export/csv?scope=active"
-              className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
-            >
-              Unduh CSV ({activePatientName})
-            </a>
+              label={`Unduh CSV (${activePatientName})`}
+              variant="primary"
+            />
           ) : null}
-          <a
+          <ExportCsvLink
             href="/api/export/csv?scope=all"
-            className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted"
-          >
-            Unduh Semua Keluarga
-          </a>
+            label="Unduh Semua Keluarga"
+            variant="secondary"
+          />
         </div>
       </section>
 

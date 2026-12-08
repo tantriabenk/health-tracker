@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Patient } from "@/db/schema";
 import { SettingsIcon } from "./NavIcons";
 import { ProfileSwitcher } from "./ProfileSwitcher";
@@ -20,13 +20,15 @@ export function MobileHeader({ patients, activePatient }: MobileHeaderProps) {
 
       <div className="flex items-center gap-2">
         <ThemeToggle compact />
-        <Link
+        <ActionLink
           href="/settings"
           aria-label="Buka pengaturan dan anggota keluarga"
-          className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-muted"
+          spinnerPlacement="replace"
+          spinnerClassName="h-5 w-5 text-accent"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-muted active:bg-muted"
         >
           <SettingsIcon />
-        </Link>
+        </ActionLink>
       </div>
     </header>
   );

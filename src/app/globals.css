@@ -76,6 +76,14 @@
   [role="tab"]:not([aria-disabled="true"]),
   [role="switch"]:not([aria-disabled="true"]) {
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  }
+
+  button,
+  a[href] {
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   button:disabled,

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { LogActionResult } from "@/actions/glucose-actions";
+import { ActionLink } from "@/components/ui/ActionLink";
 
 interface FormStatusBannerProps {
   state: LogActionResult;
@@ -32,9 +32,9 @@ export function FormStatusBanner({ state }: FormStatusBannerProps) {
         }}
       >
         <span>{state.savedMessage}</span>
-        <Link href="/" className="font-semibold underline underline-offset-4">
+        <ActionLink href="/" className="font-semibold underline underline-offset-4">
           Lihat Beranda
-        </Link>
+        </ActionLink>
       </div>
     );
   }

@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { switchActivePatientAction } from "@/actions/patient-actions";
+import { ActionLink } from "@/components/ui/ActionLink";
+import { Spinner } from "@/components/ui/Spinner";
 import type { Patient } from "@/db/schema";
 import { getInitials } from "@/lib/formatters";
 
@@ -21,6 +22,7 @@ export function ProfileSwitcher({
 }: ProfileSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +34,7 @@ export function ProfileSwitcher({
         triggerRef.current?.focus();
       }
     }
-    function onPointerDown(event: MouseEvent) {
+    function onPointerDown(event: PointerEvent) {
       if (
         panelRef.current &&
         !panelRef.current.contains(event.target as Node) &&
@@ -43,17 +45,24 @@ export function ProfileSwitcher({
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open]);
 
   function handleSelect(patientId: string) {
+    if (inFlightRef.current || isPending) return;
     setOpen(false);
+    if (patientId === activePatient?.id) return;
+    inFlightRef.current = true;
     startTransition(async () => {
-      await switchActivePatientAction(patientId);
+      try {
+        await switchActivePatientAction(patientId);
+      } finally {
+        inFlightRef.current = false;
+      }
     });
   }
 
@@ -70,7 +79,7 @@ export function ProfileSwitcher({
         aria-haspopup="listbox"
         aria-label={`Profil aktif: ${displayName}. Ketuk untuk mengganti anggota keluarga`}
         disabled={isPending}
-        className={`flex min-h-11 items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-left hover:bg-muted disabled:opacity-60 ${
+        className={`flex min-h-11 items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-left transition-all duration-100 hover:bg-muted active:scale-[0.98] active:bg-muted disabled:opacity-70 ${
           variant === "sidebar" ? "w-full" : ""
         } ${collapsed ? "justify-center px-0" : "justify-between"}`}
       >
@@ -79,7 +88,7 @@ export function ProfileSwitcher({
             aria-hidden="true"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent font-mono text-xs font-semibold text-accent-ink"
           >
-            {initials}
+            {isPending ? <Spinner className="h-4 w-4 text-accent-ink" /> : initials}
           </span>
           {!collapsed ? (
             <span className="min-w-0">
@@ -130,7 +139,7 @@ export function ProfileSwitcher({
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => handleSelect(member.id)}
-                  className={`flex min-h-11 w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm ${
+                  className={`flex min-h-11 w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-all duration-100 active:scale-[0.98] active:bg-muted ${
                     isSelected
                       ? "bg-muted font-semibold text-ink"
                       : "text-ink hover:bg-muted/70"
@@ -150,13 +159,13 @@ export function ProfileSwitcher({
             })}
           </div>
           <div className="mt-2 border-t border-line pt-2">
-            <Link
+            <ActionLink
               href="/settings"
               onClick={() => setOpen(false)}
-              className="flex min-h-11 w-full items-center rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-muted"
+              className="flex min-h-11 w-full items-center rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-muted active:bg-muted"
             >
               + Kelola Anggota Keluarga
-            </Link>
+            </ActionLink>
           </div>
         </div>
       ) : null}

@@ -2,15 +2,18 @@
 
 import { useActionState, useState } from "react";
 import { loginAction, type LoginActionState } from "@/actions/auth-actions";
+import { Spinner } from "@/components/ui/Spinner";
+import { useSubmitGuard } from "@/lib/use-submit-guard";
 
 const initialState: LoginActionState = { error: null };
 
 export function LoginForm() {
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
   const [showPassword, setShowPassword] = useState(false);
+  const handleSubmit = useSubmitGuard(isPending, state);
 
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form action={formAction} onSubmit={handleSubmit} className="space-y-5" noValidate>
       <div className="space-y-2">
         <label htmlFor="password" className="block text-sm font-medium text-ink">
           Kata Sandi
@@ -89,9 +92,10 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-4 text-base font-semibold text-accent-ink hover:bg-accent-hover active:opacity-90 disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-base font-semibold text-accent-ink transition-all duration-100 hover:bg-accent-hover active:scale-[0.98] active:opacity-90 disabled:opacity-70"
       >
-        {isPending ? "Memeriksa kata sandi..." : "Masuk ke Catatan"}
+        {isPending ? <Spinner className="h-4 w-4 text-accent-ink" /> : null}
+        <span>{isPending ? "Memeriksa kata sandi..." : "Masuk ke Catatan"}</span>
       </button>
     </form>
   );

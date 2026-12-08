@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   archivePatientAction,
   regeneratePatientShareTokenAction,
@@ -9,6 +8,8 @@ import {
   switchActivePatientAction,
   togglePatientShareAction,
 } from "@/actions/patient-actions";
+import { ActionLink } from "@/components/ui/ActionLink";
+import { Spinner } from "@/components/ui/Spinner";
 import type { HealthModule, Patient } from "@/db/schema";
 import { getInitials } from "@/lib/formatters";
 
@@ -29,9 +30,25 @@ export function FamilyMemberList({
   activePatientId,
 }: FamilyMemberListProps) {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmResetId, setConfirmResetId] = useState<string | null>(null);
+
+  function runAction(key: string, fn: () => Promise<void>) {
+    if (inFlightRef.current || isPending) return;
+    inFlightRef.current = true;
+    setPendingAction(key);
+    startTransition(async () => {
+      try {
+        await fn();
+      } finally {
+        inFlightRef.current = false;
+        setPendingAction((current) => (current === key ? null : current));
+      }
+    });
+  }
 
   async function handleCopyShareLink(member: Patient) {
     if (!member.shareToken) return;
@@ -39,7 +56,18 @@ export function FamilyMemberList({
     const fullUrl =
       typeof window !== "undefined" ? `${window.location.origin}${sharePath}` : sharePath;
     try {
-      await navigator.clipboard.writeText(fullUrl);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fullUrl);
+      } else {
+        const helper = document.createElement("textarea");
+        helper.value = fullUrl;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        document.body.removeChild(helper);
+      }
       setCopiedId(member.id);
       setTimeout(() => {
         setCopiedId((current) => (current === member.id ? null : current));
@@ -58,12 +86,12 @@ export function FamilyMemberList({
             Pilih profil aktif, atur profil utama, atau ubah target medis per orang.
           </p>
         </div>
-        <Link
+        <ActionLink
           href="/settings?new=1"
           className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
         >
           + Tambah Anggota
-        </Link>
+        </ActionLink>
       </div>
 
       <ul className="divide-y divide-line">
@@ -119,13 +147,20 @@ export function FamilyMemberList({
                       type="button"
                       disabled={isPending}
                       onClick={() =>
-                        startTransition(async () => {
+                        runAction(`activate-${member.id}`, async () => {
                           await switchActivePatientAction(member.id);
                         })
                       }
-                      className="h-10 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted disabled:opacity-60"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink transition-all duration-100 hover:bg-muted active:scale-95 active:bg-muted disabled:opacity-60"
                     >
-                      Aktifkan
+                      {pendingAction === `activate-${member.id}` ? (
+                        <>
+                          <Spinner className="h-3.5 w-3.5" />
+                          <span>Mengaktifkan...</span>
+                        </>
+                      ) : (
+                        "Aktifkan"
+                      )}
                     </button>
                   ) : null}
                   {!member.isDefault ? (
@@ -133,27 +168,34 @@ export function FamilyMemberList({
                       type="button"
                       disabled={isPending}
                       onClick={() =>
-                        startTransition(async () => {
+                        runAction(`default-${member.id}`, async () => {
                           await setDefaultPatientAction(member.id);
                         })
                       }
-                      className="h-10 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted disabled:opacity-60"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink transition-all duration-100 hover:bg-muted active:scale-95 active:bg-muted disabled:opacity-60"
                     >
-                      Jadikan Utama
+                      {pendingAction === `default-${member.id}` ? (
+                        <>
+                          <Spinner className="h-3.5 w-3.5" />
+                          <span>Menyimpan...</span>
+                        </>
+                      ) : (
+                        "Jadikan Utama"
+                      )}
                     </button>
                   ) : null}
-                  <Link
+                  <ActionLink
                     href={`/settings?edit=${member.id}`}
-                    className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted"
+                    className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted active:bg-muted"
                   >
                     Edit & Target
-                  </Link>
+                  </ActionLink>
                   {patients.length > 1 && !confirmingArchive ? (
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={() => setConfirmArchiveId(member.id)}
-                      className="h-10 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted hover:bg-muted hover:text-ink"
+                      className="h-10 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted transition-all duration-100 hover:bg-muted hover:text-ink active:scale-95 active:bg-muted disabled:opacity-60"
                     >
                       Arsipkan
                     </button>
@@ -198,18 +240,27 @@ export function FamilyMemberList({
                     aria-checked={member.shareEnabled}
                     disabled={isPending}
                     onClick={() =>
-                      startTransition(async () => {
+                      runAction(`share-${member.id}`, async () => {
                         await togglePatientShareAction(member.id, !member.shareEnabled);
                         setConfirmResetId(null);
                       })
                     }
-                    className={`inline-flex h-9 items-center rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all duration-100 active:scale-95 disabled:opacity-60 ${
                       member.shareEnabled
-                        ? "border-line bg-surface text-ink hover:bg-muted"
+                        ? "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
                         : "border-accent bg-accent text-accent-ink hover:bg-accent-hover"
                     }`}
                   >
-                    {member.shareEnabled ? "Nonaktifkan" : "Aktifkan Share Link"}
+                    {pendingAction === `share-${member.id}` ? (
+                      <>
+                        <Spinner className="h-3.5 w-3.5" />
+                        <span>Memproses...</span>
+                      </>
+                    ) : member.shareEnabled ? (
+                      "Nonaktifkan"
+                    ) : (
+                      "Aktifkan Share Link"
+                    )}
                   </button>
                 </div>
 
@@ -222,15 +273,15 @@ export function FamilyMemberList({
                       <button
                         type="button"
                         onClick={() => handleCopyShareLink(member)}
-                        className="h-9 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink hover:bg-accent-hover"
+                        className="h-9 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink transition-all duration-100 hover:bg-accent-hover active:scale-95 active:opacity-90"
                       >
-                        {copiedId === member.id ? "Link Tersalin!" : "Salin Link"}
+                        {copiedId === member.id ? "✓ Link Tersalin!" : "Salin Link"}
                       </button>
                       <a
                         href={`/share?profile=${encodeURIComponent(member.id)}&key=${encodeURIComponent(member.shareToken)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted"
+                        className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink transition-all duration-100 hover:bg-muted active:scale-95 active:bg-muted"
                       >
                         Pratinjau
                       </a>
@@ -239,7 +290,7 @@ export function FamilyMemberList({
                           type="button"
                           disabled={isPending}
                           onClick={() => setConfirmResetId(member.id)}
-                          className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted hover:bg-muted hover:text-ink disabled:opacity-60"
+                          className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted transition-all duration-100 hover:bg-muted hover:text-ink active:scale-95 active:bg-muted disabled:opacity-60"
                         >
                           Ganti Link
                         </button>
@@ -255,7 +306,7 @@ export function FamilyMemberList({
                           <button
                             type="button"
                             onClick={() => setConfirmResetId(null)}
-                            className="h-8 rounded-md border border-line bg-canvas px-2.5 font-semibold text-ink"
+                            className="h-8 rounded-md border border-line bg-canvas px-2.5 font-semibold text-ink transition-all duration-100 active:scale-95 active:bg-muted"
                           >
                             Batal
                           </button>
@@ -263,14 +314,21 @@ export function FamilyMemberList({
                             type="button"
                             disabled={isPending}
                             onClick={() =>
-                              startTransition(async () => {
+                              runAction(`reset-${member.id}`, async () => {
                                 await regeneratePatientShareTokenAction(member.id);
                                 setConfirmResetId(null);
                               })
                             }
-                            className="h-8 rounded-md bg-accent px-2.5 font-semibold text-accent-ink"
+                            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 font-semibold text-accent-ink transition-all duration-100 active:scale-95 disabled:opacity-70"
                           >
-                            Ya, Buat Baru
+                            {pendingAction === `reset-${member.id}` ? (
+                              <>
+                                <Spinner className="h-3 w-3 text-accent-ink" />
+                                <span>Membuat...</span>
+                              </>
+                            ) : (
+                              "Ya, Buat Baru"
+                            )}
                           </button>
                         </div>
                       </div>
@@ -288,7 +346,7 @@ export function FamilyMemberList({
                     <button
                       type="button"
                       onClick={() => setConfirmArchiveId(null)}
-                      className="h-9 rounded-lg border border-line bg-surface px-3 font-semibold text-ink"
+                      className="h-9 rounded-lg border border-line bg-surface px-3 font-semibold text-ink transition-all duration-100 active:scale-95 active:bg-muted"
                     >
                       Batal
                     </button>
@@ -296,15 +354,22 @@ export function FamilyMemberList({
                       type="button"
                       disabled={isPending}
                       onClick={() =>
-                        startTransition(async () => {
+                        runAction(`archive-${member.id}`, async () => {
                           await archivePatientAction(member.id);
                           setConfirmArchiveId(null);
                         })
                       }
-                      className="h-9 rounded-lg px-3 font-semibold text-white"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 font-semibold text-white transition-all duration-100 active:scale-95 disabled:opacity-70"
                       style={{ backgroundColor: "#991B1B" }}
                     >
-                      Ya, Arsipkan
+                      {pendingAction === `archive-${member.id}` ? (
+                        <>
+                          <Spinner className="h-3.5 w-3.5 text-white" />
+                          <span>Mengarsipkan...</span>
+                        </>
+                      ) : (
+                        "Ya, Arsipkan"
+                      )}
                     </button>
                   </div>
                 </div>

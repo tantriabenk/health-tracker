@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { VitalsOverviewGrid } from "@/components/dashboard/VitalsOverviewGrid";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { HistoryItemCard } from "@/components/history/HistoryItemCard";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AveragesSummaryGrid } from "@/components/reports/AveragesSummaryGrid";
@@ -129,12 +129,12 @@ export default async function SharePage({ searchParams }: SharePageProps) {
           </div>
 
           <div className="pt-1">
-            <Link
+            <ActionLink
               href="/login"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-surface px-4 text-xs font-semibold text-ink hover:bg-muted"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-surface px-4 text-xs font-semibold text-ink hover:bg-muted active:bg-muted"
             >
               Pemilik catatan? Masuk ke aplikasi
-            </Link>
+            </ActionLink>
           </div>
         </section>
       </main>
@@ -294,18 +294,18 @@ export default async function SharePage({ searchParams }: SharePageProps) {
               {categoryOptions.map((cat) => {
                 const active = cat === category;
                 return (
-                  <Link
+                  <ActionLink
                     key={cat}
                     href={buildCategoryHref(cat)}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-semibold ${
                       active
                         ? "border-accent bg-accent text-accent-ink"
-                        : "border-line bg-surface text-ink hover:bg-muted"
+                        : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
                     }`}
                   >
                     {CATEGORY_LABELS[cat]}
-                  </Link>
+                  </ActionLink>
                 );
               })}
             </nav>

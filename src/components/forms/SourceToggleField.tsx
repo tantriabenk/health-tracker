@@ -26,10 +26,10 @@ export function SourceToggleField({
             role="radio"
             aria-checked={sourceType === "home"}
             onClick={() => onChange("home")}
-            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-all duration-100 active:scale-[0.97] ${
               sourceType === "home"
                 ? "border-accent bg-accent text-accent-ink"
-                : "border-line bg-surface text-ink hover:bg-muted"
+                : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
             }`}
           >
             Mandiri (Rumah)
@@ -39,10 +39,10 @@ export function SourceToggleField({
             role="radio"
             aria-checked={sourceType === "clinic"}
             onClick={() => onChange("clinic")}
-            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-all duration-100 active:scale-[0.97] ${
               sourceType === "clinic"
                 ? "border-accent bg-accent text-accent-ink"
-                : "border-line bg-surface text-ink hover:bg-muted"
+                : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
             }`}
           >
             RS / Dokter / Lab

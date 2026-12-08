@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { savePatientAction, type PatientActionResult } from "@/actions/patient-actions";
+import { ActionLink } from "@/components/ui/ActionLink";
+import { Spinner } from "@/components/ui/Spinner";
 import type { HealthModule, Patient } from "@/db/schema";
+import { useSubmitGuard } from "@/lib/use-submit-guard";
 
 const MODULE_OPTIONS: { value: HealthModule; label: string; desc: string }[] = [
   { value: "glucose", label: "Gula Darah", desc: "GDP, setelah makan, sewaktu, HbA1c" },
@@ -29,12 +31,14 @@ interface FamilyMemberFormProps {
 
 export function FamilyMemberForm({ patient }: FamilyMemberFormProps) {
   const [state, formAction, isPending] = useActionState(savePatientAction, initialState);
+  const handleSubmit = useSubmitGuard(isPending, state);
   const [showTargets, setShowTargets] = useState(Boolean(patient?.targetOverrides));
   const defaultModules = patient?.enabledModules ?? ["glucose", "bp", "weight", "kidney"];
 
   return (
     <form
       action={formAction}
+      onSubmit={handleSubmit}
       className="space-y-5 rounded-xl border border-accent bg-surface p-5 sm:p-6"
     >
       {patient ? <input type="hidden" name="patientId" value={patient.id} /> : null}
@@ -48,12 +52,12 @@ export function FamilyMemberForm({ patient }: FamilyMemberFormProps) {
             Atur modul pemantauan yang dibutuhkan serta target khusus dari dokter jika ada.
           </p>
         </div>
-        <Link
+        <ActionLink
           href="/settings"
-          className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-muted"
+          className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-muted active:bg-muted"
         >
           Tutup
-        </Link>
+        </ActionLink>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -131,7 +135,7 @@ export function FamilyMemberForm({ patient }: FamilyMemberFormProps) {
           type="button"
           onClick={() => setShowTargets((prev) => !prev)}
           aria-expanded={showTargets}
-          className="flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold text-ink"
+          className="flex min-h-10 w-full items-center justify-between rounded-md text-left text-sm font-semibold text-ink transition-all duration-100 active:scale-[0.99] active:opacity-80"
         >
           <span>Target Khusus Dokter (opsional)</span>
           <span className="font-mono text-xs text-accent">
@@ -180,13 +184,16 @@ export function FamilyMemberForm({ patient }: FamilyMemberFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-ink transition-all duration-100 hover:bg-accent-hover active:scale-[0.98] active:opacity-90 disabled:opacity-70"
       >
-        {isPending
-          ? "Menyimpan..."
-          : patient
-            ? "Simpan Perubahan Profil"
-            : "Simpan Anggota Keluarga"}
+        {isPending ? <Spinner className="h-4 w-4 text-accent-ink" /> : null}
+        <span>
+          {isPending
+            ? "Menyimpan..."
+            : patient
+              ? "Simpan Perubahan Profil"
+              : "Simpan Anggota Keluarga"}
+        </span>
       </button>
     </form>
   );

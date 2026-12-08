@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteLogAction } from "@/actions/log-delete-actions";
+import { Spinner } from "@/components/ui/Spinner";
 import type { HealthModule } from "@/db/schema";
 
 interface DeleteLogButtonProps {
@@ -14,6 +15,7 @@ export function DeleteLogButton({ kind, logId, summaryText }: DeleteLogButtonPro
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -29,13 +31,19 @@ export function DeleteLogButton({ kind, logId, summaryText }: DeleteLogButtonPro
   }, [open, isPending]);
 
   function handleConfirmDelete() {
+    if (inFlightRef.current || isPending) return;
+    inFlightRef.current = true;
     setError(null);
     startTransition(async () => {
-      const result = await deleteLogAction(kind, logId);
-      if (result.error) {
-        setError(result.error);
-      } else {
-        setOpen(false);
+      try {
+        const result = await deleteLogAction(kind, logId);
+        if (result.error) {
+          setError(result.error);
+        } else {
+          setOpen(false);
+        }
+      } finally {
+        inFlightRef.current = false;
       }
     });
   }
@@ -46,7 +54,7 @@ export function DeleteLogButton({ kind, logId, summaryText }: DeleteLogButtonPro
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted hover:border-red-300 hover:bg-muted hover:text-ink"
+        className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted transition-all duration-100 hover:border-red-300 hover:bg-muted hover:text-ink active:scale-95 active:bg-muted"
       >
         Hapus
       </button>
@@ -95,7 +103,7 @@ export function DeleteLogButton({ kind, logId, summaryText }: DeleteLogButtonPro
                   setOpen(false);
                   triggerRef.current?.focus();
                 }}
-                className="h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink transition-all duration-100 hover:bg-muted active:scale-95 active:bg-muted disabled:opacity-60"
               >
                 Batal
               </button>
@@ -103,10 +111,11 @@ export function DeleteLogButton({ kind, logId, summaryText }: DeleteLogButtonPro
                 type="button"
                 disabled={isPending}
                 onClick={handleConfirmDelete}
-                className="h-11 rounded-lg px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white transition-all duration-100 hover:opacity-90 active:scale-95 disabled:opacity-70"
                 style={{ backgroundColor: "#991B1B" }}
               >
-                {isPending ? "Menghapus..." : "Ya, Hapus"}
+                {isPending ? <Spinner className="h-4 w-4 text-white" /> : null}
+                <span>{isPending ? "Menghapus..." : "Ya, Hapus"}</span>
               </button>
             </div>
           </div>

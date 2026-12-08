@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { ReportPeriod } from "@/lib/report-metrics";
 
 const OPTIONS: { value: ReportPeriod; label: string }[] = [
@@ -32,18 +32,18 @@ export function PeriodSelector({
         query.set("period", option.value);
 
         return (
-          <Link
+          <ActionLink
             key={option.value}
             href={`${basePath}?${query.toString()}`}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full border px-4 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-10 items-center rounded-full border px-4 text-xs font-semibold ${
               active
                 ? "border-accent bg-accent text-accent-ink"
-                : "border-line bg-surface text-ink hover:bg-muted"
+                : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
             }`}
           >
             {option.label}
-          </Link>
+          </ActionLink>
         );
       })}
     </nav>

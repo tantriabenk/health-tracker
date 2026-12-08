@@ -51,7 +51,7 @@ export function RecordedAtField({ defaultValue }: RecordedAtFieldProps) {
         <button
           type="button"
           onClick={handleToggle}
-          className="min-h-9 text-xs font-semibold text-accent underline-offset-4 hover:underline"
+          className="min-h-9 rounded-md px-1.5 text-xs font-semibold text-accent underline-offset-4 transition-all duration-100 hover:underline active:scale-95 active:bg-muted"
         >
           {customizing ? "Gunakan waktu sekarang" : "Ubah tanggal/jam"}
         </button>

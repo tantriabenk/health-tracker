@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { HistoryItemCard } from "@/components/history/HistoryItemCard";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { HistoryEntry } from "@/db/queries/history-queries";
 import type { TargetOverrides } from "@/db/schema";
 import { formatDateKey } from "@/lib/formatters";
@@ -27,12 +27,12 @@ export function TodayActivityList({
     <section aria-label={heading} className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-ink-muted">{heading}</h2>
-        <Link
+        <ActionLink
           href="/history"
-          className="text-xs font-semibold text-accent underline-offset-4 hover:underline"
+          className="inline-flex min-h-9 items-center rounded-md px-1.5 text-xs font-semibold text-accent underline-offset-4 hover:underline active:bg-muted"
         >
           Lihat Semua Riwayat
-        </Link>
+        </ActionLink>
       </div>
 
       {displayed.length === 0 ? (

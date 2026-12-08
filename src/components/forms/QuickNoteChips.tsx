@@ -38,16 +38,24 @@ export function QuickNoteChips({
       </label>
 
       <div className="flex flex-wrap gap-1.5">
-        {PRESET_CHIPS.map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            onClick={() => appendChip(chip)}
-            className="min-h-9 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-ink hover:bg-muted"
-          >
-            + {chip}
-          </button>
-        ))}
+        {PRESET_CHIPS.map((chip) => {
+          const isAdded = notes.toLowerCase().includes(chip.toLowerCase());
+          return (
+            <button
+              key={chip}
+              type="button"
+              aria-pressed={isAdded}
+              onClick={() => appendChip(chip)}
+              className={`min-h-9 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-100 active:scale-95 ${
+                isAdded
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-line bg-canvas text-ink hover:bg-muted active:bg-muted"
+              }`}
+            >
+              {isAdded ? `✓ ${chip}` : `+ ${chip}`}
+            </button>
+          );
+        })}
       </div>
 
       <textarea

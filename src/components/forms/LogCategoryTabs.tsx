@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { HealthModule, Patient } from "@/db/schema";
 
 interface LogCategoryTabsProps {
@@ -25,12 +25,12 @@ export function LogCategoryTabs({ activeType, patient }: LogCategoryTabsProps) {
         <span className="text-ink-muted">
           Mencatat untuk: <strong className="font-semibold text-ink">{patient.name}</strong>
         </span>
-        <Link
+        <ActionLink
           href="/settings"
-          className="text-xs font-semibold text-accent underline-offset-4 hover:underline"
+          className="inline-flex min-h-9 items-center rounded-md px-1.5 text-xs font-semibold text-accent underline-offset-4 hover:underline active:bg-muted"
         >
           Kelola Profil
-        </Link>
+        </ActionLink>
       </div>
 
       <nav aria-label="Kategori pencatatan" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -38,18 +38,18 @@ export function LogCategoryTabs({ activeType, patient }: LogCategoryTabsProps) {
           const item = MODULE_META[mod];
           const isActive = mod === activeType;
           return (
-            <Link
+            <ActionLink
               key={mod}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 text-center text-sm font-semibold transition-colors ${
+              className={`flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 text-center text-sm font-semibold ${
                 isActive
                   ? "border-accent bg-accent text-accent-ink"
-                  : "border-line bg-surface text-ink hover:bg-muted"
+                  : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
               }`}
             >
               {item.label}
-            </Link>
+            </ActionLink>
           );
         })}
       </nav>

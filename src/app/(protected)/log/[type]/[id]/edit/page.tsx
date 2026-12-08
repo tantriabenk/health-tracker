@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BpForm } from "@/components/forms/BpForm";
 import { GlucoseForm } from "@/components/forms/GlucoseForm";
 import { KidneyLabForm } from "@/components/forms/KidneyLabForm";
 import { WeightForm } from "@/components/forms/WeightForm";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { getLogForEdit } from "@/db/queries/history-queries";
 import type { HealthModule } from "@/db/schema";
 import { resolveActivePatient } from "@/lib/active-patient";
@@ -51,12 +51,12 @@ export default async function EditLogPage({ params }: EditLogPageProps) {
             Profil: <strong className="text-ink">{activePatient.name}</strong>
           </p>
         </div>
-        <Link
+        <ActionLink
           href="/history"
-          className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted"
+          className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted active:bg-muted"
         >
           Batal
-        </Link>
+        </ActionLink>
       </header>
 
       {entry.kind === "glucose" ? (

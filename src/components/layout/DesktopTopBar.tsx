@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Patient } from "@/db/schema";
 
 interface DesktopTopBarProps {
@@ -33,12 +33,12 @@ export function DesktopTopBar({ activePatient }: DesktopTopBarProps) {
       </div>
 
       {!pathname.startsWith("/log") ? (
-        <Link
+        <ActionLink
           href="/log/glucose"
           className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
         >
           + Catat Baru
-        </Link>
+        </ActionLink>
       ) : null}
     </header>
   );

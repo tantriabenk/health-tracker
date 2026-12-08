@@ -25,7 +25,7 @@ export function SecondaryLabFields({
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold text-ink"
+        className="flex min-h-10 w-full items-center justify-between rounded-md text-left text-sm font-semibold text-ink transition-all duration-100 active:scale-[0.99] active:opacity-80"
       >
         <span>Elektrolit Lain & Protein Urin (opsional)</span>
         <span className="font-mono text-xs text-accent">
@@ -78,10 +78,10 @@ export function SecondaryLabFields({
                 type="button"
                 aria-pressed={urineProtein === option}
                 onClick={() => setUrineProtein(option)}
-                className={`min-h-10 rounded-full border px-3.5 text-xs font-semibold ${
+                className={`min-h-10 rounded-full border px-3.5 text-xs font-semibold transition-all duration-100 active:scale-95 ${
                   urineProtein === option
                     ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-surface text-ink hover:bg-muted"
+                    : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
                 }`}
               >
                 {option}

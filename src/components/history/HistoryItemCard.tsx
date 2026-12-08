@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { SourceBadge } from "@/components/ui/SourceBadge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { HistoryEntry } from "@/db/queries/history-queries";
@@ -138,12 +138,12 @@ export function HistoryItemCard({
 
       {!compact ? (
         <div className="mt-3 flex items-center justify-end gap-2 border-t border-line pt-3">
-          <Link
+          <ActionLink
             href={`/log/${entry.kind}/${entry.log.id}/edit`}
-            className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted"
+            className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-muted active:bg-muted"
           >
             Edit
-          </Link>
+          </ActionLink>
           <DeleteLogButton
             kind={entry.kind}
             logId={entry.log.id}

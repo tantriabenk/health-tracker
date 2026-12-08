@@ -3,9 +3,11 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveGlucoseLogAction, type LogActionResult } from "@/actions/glucose-actions";
 import { PillGroup, type PillOption } from "@/components/ui/PillGroup";
+import { Spinner } from "@/components/ui/Spinner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { BloodGlucoseLog, CheckupSource, GlucoseContext, TargetOverrides } from "@/db/schema";
 import { evaluateGlucoseStatus } from "@/lib/clinical-status";
+import { useSubmitGuard } from "@/lib/use-submit-guard";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
 import { RecordedAtField } from "./RecordedAtField";
@@ -29,6 +31,7 @@ interface GlucoseFormProps {
 
 export function GlucoseForm({ patientId, targetOverrides, initialLog }: GlucoseFormProps) {
   const [state, formAction, isPending] = useActionState(saveGlucoseLogAction, initialState);
+  const handleSubmit = useSubmitGuard(isPending, state);
   const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "home");
   const [readingContext, setReadingContext] = useState<GlucoseContext>(
     initialLog?.readingContext ?? "fasting"
@@ -54,7 +57,7 @@ export function GlucoseForm({ patientId, targetOverrides, initialLog }: GlucoseF
       : null;
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
       {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
@@ -124,9 +127,12 @@ export function GlucoseForm({ patientId, targetOverrides, initialLog }: GlucoseF
       <button
         type="submit"
         disabled={isPending}
-        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink transition-all duration-100 hover:bg-accent-hover active:scale-[0.98] active:opacity-90 disabled:opacity-70"
       >
-        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Catatan Gula Darah"}
+        {isPending ? <Spinner className="h-4 w-4 text-accent-ink" /> : null}
+        <span>
+          {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Catatan Gula Darah"}
+        </span>
       </button>
     </form>
   );

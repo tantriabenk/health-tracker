@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { HistoryEntry } from "@/db/queries/history-queries";
 import type { TargetOverrides } from "@/db/schema";
 import { formatDateKey, formatDayHeadingId } from "@/lib/formatters";
@@ -30,19 +30,19 @@ export function HistoryFeed({
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {hasActiveFilter ? (
-            <Link
+            <ActionLink
               href="/history"
-              className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted"
+              className="inline-flex h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-muted active:bg-muted"
             >
               Reset Filter
-            </Link>
+            </ActionLink>
           ) : null}
-          <Link
+          <ActionLink
             href="/log/glucose"
             className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
           >
             + Catat Pemeriksaan Baru
-          </Link>
+          </ActionLink>
         </div>
       </section>
     );

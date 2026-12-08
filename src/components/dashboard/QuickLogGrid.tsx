@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
+import { Spinner } from "@/components/ui/Spinner";
 import type { HealthModule } from "@/db/schema";
 
 interface QuickLogGridProps {
@@ -42,14 +43,23 @@ export function QuickLogGrid({ enabledModules }: QuickLogGridProps) {
         {modules.map((mod) => {
           const item = QUICK_ITEMS[mod];
           return (
-            <Link
+            <ActionLink
               key={mod}
               href={item.href}
-              className="flex min-h-[76px] flex-col justify-center rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-accent hover:bg-muted/60"
+              pendingChildren={
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-accent">{item.title}</span>
+                    <span className="mt-0.5 block text-xs text-ink-muted">Membuka formulir...</span>
+                  </div>
+                  <Spinner className="h-4 w-4 text-accent" />
+                </div>
+              }
+              className="flex min-h-[76px] flex-col justify-center rounded-xl border border-line bg-surface px-4 py-3.5 hover:border-accent hover:bg-muted/60 active:border-accent active:bg-muted"
             >
               <span className="text-sm font-semibold text-accent">{item.title}</span>
               <span className="mt-0.5 text-xs text-ink-muted">{item.subtitle}</span>
-            </Link>
+            </ActionLink>
           );
         })}
       </div>

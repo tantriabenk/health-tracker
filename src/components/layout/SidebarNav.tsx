@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { Spinner } from "@/components/ui/Spinner";
 import type { Patient } from "@/db/schema";
 import { HistoryIcon, HomeIcon, PlusIcon, ReportIcon, SettingsIcon } from "./NavIcons";
 import { ProfileSwitcher } from "./ProfileSwitcher";
@@ -57,6 +58,24 @@ const NAV_GROUPS = [
   },
 ];
 
+function SidebarNavLinkContent({
+  collapsed,
+  label,
+  Icon,
+}: {
+  collapsed: boolean;
+  label: string;
+  Icon: typeof HomeIcon;
+}) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      {pending ? <Spinner className="h-5 w-5 text-accent" /> : <Icon />}
+      {!collapsed ? <span className="truncate">{label}</span> : null}
+    </>
+  );
+}
+
 export function SidebarNav({ patients, activePatient }: SidebarNavProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -90,7 +109,7 @@ export function SidebarNav({ patients, activePatient }: SidebarNavProps) {
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Perluas menu samping" : "Ciutkan menu samping"}
           title={collapsed ? "Perluas menu" : "Ciutkan menu"}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted hover:bg-muted hover:text-ink"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted transition-all duration-100 hover:bg-muted hover:text-ink active:scale-95"
         >
           <span aria-hidden="true" className="font-mono text-xs">
             {collapsed ? ">>" : "<<"}
@@ -125,7 +144,7 @@ export function SidebarNav({ patients, activePatient }: SidebarNavProps) {
                   aria-label={collapsed ? item.label : undefined}
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? item.label : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-lg border px-3 text-sm transition-colors ${
+                  className={`flex min-h-11 items-center gap-3 rounded-lg border px-3 text-sm transition-all duration-100 active:scale-[0.98] ${
                     collapsed ? "justify-center px-0" : ""
                   } ${
                     active
@@ -133,8 +152,7 @@ export function SidebarNav({ patients, activePatient }: SidebarNavProps) {
                       : "border-transparent text-ink-muted hover:bg-muted/70 hover:text-ink"
                   }`}
                 >
-                  <Icon />
-                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  <SidebarNavLinkContent collapsed={collapsed} label={item.label} Icon={Icon} />
                 </Link>
               );
             })}

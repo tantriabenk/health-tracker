@@ -108,7 +108,7 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
       aria-label={label}
       aria-pressed={isDark}
       title={label}
-      className={`group inline-flex items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-muted active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+      className={`group inline-flex items-center justify-center rounded-lg border border-line bg-surface text-ink transition-all duration-100 hover:bg-muted active:scale-95 active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         compact ? "h-11 w-11" : "h-10 w-10"
       }`}
     >

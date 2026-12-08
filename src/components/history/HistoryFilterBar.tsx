@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { HistoryCategory, SourceFilter } from "@/db/queries/history-queries";
 import type { HealthModule } from "@/db/schema";
 
@@ -47,18 +47,18 @@ export function HistoryFilterBar({
           {categories.map((item) => {
             const active = item === category;
             return (
-              <Link
+              <ActionLink
                 key={item}
                 href={buildHref(item, source)}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold ${
                   active
                     ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-canvas text-ink hover:bg-muted"
+                    : "border-line bg-canvas text-ink hover:bg-muted active:bg-muted"
                 }`}
               >
                 {CATEGORY_LABELS[item]}
-              </Link>
+              </ActionLink>
             );
           })}
         </div>
@@ -70,18 +70,18 @@ export function HistoryFilterBar({
           {SOURCE_OPTIONS.map((item) => {
             const active = item.value === source;
             return (
-              <Link
+              <ActionLink
                 key={item.value}
                 href={buildHref(category, item.value)}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold ${
                   active
                     ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-canvas text-ink hover:bg-muted"
+                    : "border-line bg-canvas text-ink hover:bg-muted active:bg-muted"
                 }`}
               >
                 {item.label}
-              </Link>
+              </ActionLink>
             );
           })}
         </div>

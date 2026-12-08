@@ -3,7 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { LogActionResult } from "@/actions/glucose-actions";
 import { saveKidneyLabLogAction } from "@/actions/kidney-lab-actions";
+import { Spinner } from "@/components/ui/Spinner";
 import type { CheckupSource, KidneyLabLog } from "@/db/schema";
+import { useSubmitGuard } from "@/lib/use-submit-guard";
 import { FormStatusBanner } from "./FormStatusBanner";
 import { QuickNoteChips } from "./QuickNoteChips";
 import { RecordedAtField } from "./RecordedAtField";
@@ -30,6 +32,7 @@ interface KidneyLabFormProps {
 
 export function KidneyLabForm({ patientId, initialLog }: KidneyLabFormProps) {
   const [state, formAction, isPending] = useActionState(saveKidneyLabLogAction, initialState);
+  const handleSubmit = useSubmitGuard(isPending, state);
   const [sourceType, setSourceType] = useState<CheckupSource>(initialLog?.sourceType ?? "clinic");
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -40,7 +43,7 @@ export function KidneyLabForm({ patientId, initialLog }: KidneyLabFormProps) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
       <input type="hidden" name="patientId" value={patientId} />
       {initialLog ? <input type="hidden" name="logId" value={initialLog.id} /> : null}
 
@@ -91,9 +94,12 @@ export function KidneyLabForm({ patientId, initialLog }: KidneyLabFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="flex h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 text-base font-semibold text-accent-ink transition-all duration-100 hover:bg-accent-hover active:scale-[0.98] active:opacity-90 disabled:opacity-70"
       >
-        {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Hasil Lab"}
+        {isPending ? <Spinner className="h-4 w-4 text-accent-ink" /> : null}
+        <span>
+          {isPending ? "Menyimpan..." : initialLog ? "Simpan Perubahan" : "Simpan Hasil Lab"}
+        </span>
       </button>
     </form>
   );

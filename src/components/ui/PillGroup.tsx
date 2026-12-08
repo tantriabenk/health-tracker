@@ -34,10 +34,10 @@ export function PillGroup<T extends string>({
               role="radio"
               aria-checked={isSelected}
               onClick={() => onChange(option.value)}
-              className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-100 active:scale-[0.96] ${
                 isSelected
                   ? "border-accent bg-accent text-accent-ink"
-                  : "border-line bg-surface text-ink hover:bg-muted"
+                  : "border-line bg-surface text-ink hover:bg-muted active:bg-muted"
               }`}
             >
               {option.label}
